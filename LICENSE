@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-GameSyncHub bundles and launches Syncthing (https://syncthing.net), which is
-licensed separately under the Mozilla Public License 2.0; its license and
-author list are in runtime/LICENSE.txt and runtime/AUTHORS.txt.
