@@ -1,0 +1,38 @@
+<Window x:Class="GameSyncHub.IgnoreEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="排除规则 · 游戏共享同步平台" Height="680" Width="900" MinHeight="480" MinWidth="700"
+        WindowStartupLocation="CenterScreen" Icon="Assets/app.ico" ShowInTaskbar="False"
+        Background="{StaticResource WindowBackgroundBrush}">
+    <Grid Margin="22,18,22,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="排除规则" FontSize="18" FontWeight="Bold" />
+            <TextBlock Style="{StaticResource HintStyle}" Margin="0,4,0,0" Text="列在这里的文件和文件夹不会同步。每行一条，以 // 开头的行是注释。" />
+            <Border Style="{StaticResource PanelBorderStyle}" Margin="0,10,0,0">
+                <StackPanel>
+                    <TextBlock Text="两条要点" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,3,0,0" Text="① 从上往下，第一个匹配的规则说了算。所以带 ! 的「例外」必须写在它要排除的那条规则之前。" />
+                    <TextBlock Style="{StaticResource HintStyle}" Margin="0,3,0,0" Text="② 开头的 (?d) 表示：对方删除了这个文件夹时，本机上被忽略的文件也跟着删除。" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <TextBox x:Name="EditorBox" Grid.Row="1" Margin="0,12,0,0" AcceptsReturn="True" AcceptsTab="True"
+                 VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 TextWrapping="NoWrap" FontFamily="{StaticResource MonoFont}" FontSize="12.5" />
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Button Content="恢复默认模板" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Click="Reset_Click" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="取消" Style="{StaticResource SecondaryButtonStyle}" IsCancel="True" Margin="0,0,8,0" />
+                <Button Content="保存" Style="{StaticResource PrimaryButtonStyle}" IsDefault="True" MinWidth="100" Click="Save_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

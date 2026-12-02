@@ -1,0 +1,20 @@
+# Build output and local tooling
+bin/
+obj/
+dist/
+artifacts/
+.vs/
+*.user
+*.suo
+
+# The sync engine is not part of the repository (it is attached to releases
+# instead, and scripts/fetch-runtime.ps1 downloads and verifies it).
+runtime/syncthing.exe
+
+# Local assistant/audit state
+.mimosa/
+.zcode/
+
+# Local settings that must never be published
+*.log
+network-init-result.json

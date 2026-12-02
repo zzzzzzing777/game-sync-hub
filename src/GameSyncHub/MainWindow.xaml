@@ -1,0 +1,503 @@
+<Window x:Class="GameSyncHub.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:GameSyncHub.ViewModels"
+        Title="游戏共享同步平台" Height="790" Width="1080" MinHeight="700" MinWidth="940"
+        Icon="Assets/app.ico" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBackgroundBrush}">
+    <Window.Resources>
+
+        <!-- ===== one of the three link cards (cable / USB / Bluetooth) ===== -->
+        <DataTemplate x:Key="LinkCardTemplate" DataType="{x:Type vm:LinkCardViewModel}">
+            <Border Style="{StaticResource CardBorderStyle}" Padding="16,16">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="20"
+                                       Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" Margin="9,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Border Style="{StaticResource BadgeStyle}" Tag="{Binding StatusTag}" HorizontalAlignment="Right">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Style="{StaticResource StatusDotStyle}" Tag="{Binding StatusTag}" Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding StatusText}" Style="{StaticResource BadgeTextStyle}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="{Binding DetailText}" Margin="0,12,0,0" TextWrapping="Wrap" TextTrimming="None" MinHeight="19" />
+                    <TextBlock Text="{Binding ReachableText}" Margin="0,5,0,0" Style="{StaticResource HintStyle}" />
+                    <TextBlock Text="{Binding HintText}" Margin="0,5,0,0" Style="{StaticResource HintStyle}" FontSize="12" />
+
+                    <!-- step-by-step help shown after "连接蓝牙" opens the Windows settings -->
+                    <Border Style="{StaticResource PanelBorderStyle}" Margin="0,12,0,0"
+                            Visibility="{Binding ShowGuide, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="在刚打开的「设置」窗口里：" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource HintStyle}" Margin="6,4,0,0" Text="1. 还没配对过：点「添加设备」，选对方的电脑，两台电脑上都点「连接」" />
+                            <TextBlock Style="{StaticResource HintStyle}" Margin="6,0,0,0" Text="2. 在设备列表里点对方的电脑名" />
+                            <TextBlock Style="{StaticResource HintStyle}" Margin="6,0,0,0" Text="3. 找到「个人区域网 (PAN)」，点旁边的「加入」" />
+                            <TextBlock Style="{StaticResource HintStyle}" Margin="6,0,0,0" Text="4. 选「直接连接」，再点「连接」" />
+                            <TextBlock Style="{StaticResource HintStyle}" Margin="0,6,0,0" Text="连接成功后，这里会自动变成「已连接」。" />
+                            <Button Content="知道了" HorizontalAlignment="Right" Margin="0,4,0,0"
+                                    Style="{StaticResource LinkButtonStyle}"
+                                    Command="{Binding DataContext.HideBluetoothGuideCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Margin="0,14,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" Style="{StaticResource PrimaryButtonStyle}"
+                                    Visibility="{Binding PrimaryText, Converter={StaticResource NonEmptyToVis}}" />
+                            <Button Content="{Binding SecondaryText}" Command="{Binding SecondaryCommand}" Style="{StaticResource SecondaryButtonStyle}"
+                                    Margin="8,0,0,0" Visibility="{Binding SecondaryText, Converter={StaticResource NonEmptyToVis}}" />
+                        </StackPanel>
+                        <TextBlock Text="处理中…" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- ===== a member in the "成员" tab ===== -->
+        <DataTemplate x:Key="MemberRowTemplate" DataType="{x:Type vm:MemberRow}">
+            <Grid Margin="2,7">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" MinWidth="150" />
+                    <ColumnDefinition Width="78" />
+                    <ColumnDefinition Width="*" MinWidth="120" />
+                    <ColumnDefinition Width="190" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Ellipse Style="{StaticResource StatusDotStyle}" Tag="{Binding StateTag}" />
+                <StackPanel Grid.Column="1">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="None" />
+                        <Border Style="{StaticResource BadgeStyle}" Margin="8,0,0,0" Background="{StaticResource AccentSoftBrush}"
+                                Visibility="{Binding IsInitiator, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="发起人" Style="{StaticResource BadgeTextStyle}" Foreground="{StaticResource AccentBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="None">
+                        <Run Text="{Binding AddressText, Mode=OneWay}" /><Run Text="  " /><Hyperlink Command="{Binding DataContext.CopyAddressCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" Foreground="{StaticResource AccentBrush}">复制地址</Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+                <Border Grid.Column="2" Style="{StaticResource BadgeStyle}" Tag="{Binding StateTag}" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding LinkText}" Style="{StaticResource BadgeTextStyle}" />
+                </Border>
+                <TextBlock Grid.Column="3" Text="{Binding StateText}" VerticalAlignment="Center" Margin="14,0,8,0" TextTrimming="None" />
+                <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <ProgressBar Value="{Binding Completion, Mode=OneWay}" Maximum="100"
+                                 Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="{Binding ProgressText}" Style="{StaticResource HintStyle}" FontSize="11.5" Margin="0,4,0,0" TextTrimming="None" />
+                </StackPanel>
+                <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{Binding PauseText}" FontSize="12" Padding="12,5" Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding DataContext.TogglePauseCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                    <Button Content="移除" FontSize="12" Padding="12,5" Margin="6,0,0,0" Style="{StaticResource DangerButtonStyle}"
+                            Command="{Binding DataContext.RemoveMemberCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ChangeRowTemplate">
+            <Grid Margin="2,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Item}" FontFamily="{StaticResource MonoFont}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding State}" Margin="16,0,0,0" FontSize="12" VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource OkBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ConflictRowTemplate">
+            <Grid Margin="2,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding RelativePath}" FontFamily="{StaticResource MonoFont}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="打开所在文件夹" Style="{StaticResource LinkButtonStyle}" Margin="12,0,0,0"
+                        Command="{Binding DataContext.OpenConflictCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+            </Grid>
+        </DataTemplate>
+
+    </Window.Resources>
+
+    <Grid Margin="22,18,22,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- header -->
+        <Grid>
+            <StackPanel Orientation="Horizontal">
+                <Image Source="Assets/app.ico" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="游戏共享同步平台" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Ellipse Style="{StaticResource StatusDotStyle}" Tag="{Binding CoreStatusTag}" />
+                <TextBlock Text="{Binding CoreStatusText}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+            </StackPanel>
+        </Grid>
+        <Grid Grid.Row="1" Margin="0,6,0,14">
+            <TextBlock Text="{Binding MyInfo}" Foreground="{StaticResource SecondaryTextBrush}" />
+            <TextBlock Text="{Binding FolderSummary}" HorizontalAlignment="Right" Foreground="{StaticResource SecondaryTextBrush}" />
+        </Grid>
+
+        <!-- the 数据同步 button: this computer's changes go to the others, each of which may accept or decline -->
+        <Grid Grid.Row="2" Margin="0,10,0,12" Visibility="{Binding HasSharedFolder, Converter={StaticResource BoolToVis}}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <Button x:Name="SyncButton" Content="{Binding SyncButtonText}" Command="{Binding SyncCommand}" Style="{StaticResource PrimaryButtonStyle}"
+                    Padding="24,9" FontSize="15" MinWidth="150" />
+            <TextBlock Grid.Column="1" Text="{Binding SyncCaption}" Margin="16,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" />
+            <Button Grid.Column="2" Content="结束本次同步" Style="{StaticResource LinkButtonStyle}" VerticalAlignment="Center" Command="{Binding EndSyncCommand}"
+                    Visibility="{Binding HasOwnOffer, Converter={StaticResource BoolToVis}}" />
+        </Grid>
+
+        <!-- the three links -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ContentControl Content="{Binding Wired}" ContentTemplate="{StaticResource LinkCardTemplate}" Focusable="False" />
+            <ContentControl Grid.Column="2" Content="{Binding Usb}" ContentTemplate="{StaticResource LinkCardTemplate}" Focusable="False" />
+            <ContentControl Grid.Column="4" Content="{Binding Bluetooth}" ContentTemplate="{StaticResource LinkCardTemplate}" Focusable="False" />
+        </Grid>
+
+        <!-- members that want to sync: accept or decline -->
+        <Border Grid.Row="4" Background="{StaticResource AccentSoftBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10"
+                Margin="0,0,0,12" Visibility="{Binding HasOffers, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="{Binding OffersHeaderText}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Offers}" Margin="0,6,0,0" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource HintStyle}" FontSize="12" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="接收" Padding="18,6" Style="{StaticResource SuccessButtonStyle}"
+                                            Command="{Binding DataContext.AcceptOfferCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    <Button Content="不接收" Padding="18,6" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding DataContext.DeclineOfferCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- join requests waiting for approval -->
+        <Border Grid.Row="5" Background="#FDF3E1" BorderBrush="#F0D49B" BorderThickness="1" CornerRadius="10" Padding="14,10"
+                Margin="0,0,0,0" Visibility="{Binding HasPending, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="{Binding PendingHeaderText}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding Pending}" Margin="0,6,0,0" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource HintStyle}" FontSize="12" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="同意" Padding="18,6" Style="{StaticResource SuccessButtonStyle}"
+                                            Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    <Button Content="忽略" Padding="18,6" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding DataContext.DismissPendingCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- tab headers; the selected page is hosted right below (see Styles.xaml, TabControl) -->
+        <TabControl x:Name="Tabs" Grid.Row="6" Margin="0,16,0,0">
+
+            <!-- ===== 成员 ===== -->
+            <TabItem Header="成员">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="成员" Style="{StaticResource SectionTitleStyle}" Margin="0" VerticalAlignment="Center" />
+                        <TextBlock Text="每台电脑上都有同一个共享文件夹。新成员用邀请码加入后，会出现在这里等你同意。" Style="{StaticResource HintStyle}"
+                                   Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="None" />
+                    </StackPanel>
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Members}" ItemTemplate="{StaticResource MemberRowTemplate}"
+                             Style="{StaticResource FlatListStyle}" />
+                    <Border Grid.Row="2" Style="{StaticResource PanelBorderStyle}" Margin="0,12,0,0"
+                            Visibility="{Binding Members.Count, Converter={StaticResource ZeroToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource HintStyle}" VerticalAlignment="Center"
+                                       Text="还没有其他成员。到「设置」页点「显示邀请码」，把邀请码发给其他电脑（微信、QQ 或 U 盘都可以）。" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== 同步 ===== -->
+            <TabItem Header="同步">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <Border Style="{StaticResource PanelBorderStyle}" Margin="0,0,0,14"
+                                Visibility="{Binding IsWaitingForApproval, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource HintStyle}" Foreground="{StaticResource AccentBrush}"
+                                       Text="已经向发起人发出了申请。请发起人在他的电脑上打开本程序，在「成员」页点「同意」；同时确认两台电脑的有线或蓝牙已经连接。" />
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="14" Height="14" VerticalAlignment="Center" Style="{StaticResource StatusDotStyle}" Tag="{Binding SyncTag}" />
+                            <TextBlock Text="{Binding SyncHeadline}" FontSize="18" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                            <Button Content="立即重新连接" Style="{StaticResource LinkButtonStyle}" Margin="16,0,0,0" VerticalAlignment="Center" Command="{Binding NudgeCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding SyncDetail}" Style="{StaticResource HintStyle}" Margin="24,6,0,0"
+                                   Visibility="{Binding SyncDetail, Converter={StaticResource NonEmptyToVis}}" />
+                        <StackPanel Orientation="Horizontal" Margin="24,6,0,0" Visibility="{Binding NeedInfoVisible, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding NeedInText}" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,24,0" />
+                            <TextBlock Text="{Binding NeedOutText}" Foreground="{StaticResource SecondaryTextBrush}" />
+                        </StackPanel>
+
+                        <!-- who answered this computer's 数据同步, and how -->
+                        <Border Style="{StaticResource PanelBorderStyle}" Margin="0,14,0,0"
+                                Visibility="{Binding HasOfferResponses, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="本次数据同步" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource HintStyle}" Margin="0,4,0,0" FontSize="12" Text="每一台电脑都可以选择接收或不接收。已拒绝的电脑不会收到这次改动。" />
+                                <ItemsControl ItemsSource="{Binding OfferResponses}" Margin="0,8,0,0" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,4">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <Ellipse Style="{StaticResource StatusDotStyle}" Tag="{Binding Tag}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding State}" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- conflicts -->
+                        <Border Background="#FDF3E1" BorderBrush="#F0D49B" BorderThickness="1" CornerRadius="8" Padding="12"
+                                Margin="0,16,0,0" Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="冲突文件" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Content="打开共享文件夹" Style="{StaticResource LinkButtonStyle}" Margin="14,0,0,0" Command="{Binding OpenFolderCommand}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ConflictsText}" Style="{StaticResource HintStyle}" Margin="0,4,0,0" TextTrimming="None" />
+                                <ItemsControl ItemsSource="{Binding Conflicts}" ItemTemplate="{StaticResource ConflictRowTemplate}" Margin="0,6,0,0" Focusable="False" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="最近同步的变更" Style="{StaticResource SectionTitleStyle}" Margin="0,18,0,4" />
+                        <ListBox ItemsSource="{Binding RecentChanges}" ItemTemplate="{StaticResource ChangeRowTemplate}" Style="{StaticResource FlatListStyle}"
+                                 MaxHeight="260" Visibility="{Binding HasChanges, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Style="{StaticResource HintStyle}" Text="还没有记录。点「数据同步」或接收别人的数据时，传输过的文件改动会列在这里。"
+                                   Visibility="{Binding HasChanges, Converter={StaticResource InverseBoolToVis}}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ===== 设置 ===== -->
+            <TabItem Header="设置">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+
+                        <TextBlock Text="本机" Style="{StaticResource SectionTitleStyle}" />
+                        <Grid Style="{StaticResource SettingRowStyle}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="名称" Style="{StaticResource FieldLabelStyle}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <TextBlock Text="{Binding DeviceName}" VerticalAlignment="Center" />
+                                <TextBlock Text="  ·  " VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+                                <TextBlock Text="{Binding OwnAddress}" VerticalAlignment="Center" FontFamily="{StaticResource MonoFont}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <Button Content="重启同步内核" Style="{StaticResource SecondaryButtonStyle}" Padding="12,5" FontSize="12" Command="{Binding RestartCoreCommand}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Style="{StaticResource SettingRowStyle}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="设备 ID" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Grid.Column="1" Text="{Binding OwnDeviceId}" FontFamily="{StaticResource MonoFont}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Button Grid.Column="2" Content="复制" Style="{StaticResource LinkButtonStyle}" Command="{Binding CopyCommand}" CommandParameter="{Binding OwnDeviceId}" />
+                        </Grid>
+
+                        <TextBlock Text="同步方式" Style="{StaticResource SectionTitleStyle}" Margin="0,14,0,8" />
+                        <StackPanel>
+                            <RadioButton x:Name="ManualSyncRadio" Content="手动同步（默认）：改动先留在本机，点「数据同步」才发给其他电脑，对方可以选择接收或不接收。" Margin="0,0,0,8"
+                                         IsChecked="{Binding ManualSync, Mode=TwoWay}" />
+                            <RadioButton x:Name="AutoSyncRadio" Content="自动同步：文件保存后自动同步到所有电脑，不需要按键，也不询问对方。"
+                                         IsChecked="{Binding AutoSync, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <TextBlock Text="网络" Style="{StaticResource SectionTitleStyle}" Margin="0,14,0,8" />
+                        <Border Style="{StaticResource PanelBorderStyle}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Style="{StaticResource StatusDotStyle}" Tag="{Binding NetworkTag}" />
+                                    <TextBlock Text="{Binding NetworkSummary}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding NetworkDetails}" Style="{StaticResource HintStyle}" Margin="18,4,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding IsTestMode, Converter={StaticResource InverseBoolToVis}}">
+                                    <Button Content="网络初始化（管理员）" Style="{StaticResource PrimaryButtonStyle}" Padding="14,7" FontSize="12" Command="{Binding RunNetworkInitCommand}" />
+                                    <Button Content="撤销网络设置" Style="{StaticResource DangerButtonStyle}" Margin="8,0,0,0" Padding="14,7" FontSize="12" Command="{Binding UndoNetworkInitCommand}" />
+                                    <Button Content="重新检查" Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Padding="14,7" FontSize="12" Command="{Binding RecheckNetworkCommand}" />
+                                </StackPanel>
+                                <CheckBox Content="同时允许通过其他网络同步（同一个 Wi-Fi 或互联网）" Margin="0,12,0,0" IsChecked="{Binding AllowOtherNetworks}" />
+                                <TextBlock Style="{StaticResource HintStyle}" FontSize="12" Margin="0,4,0,0"
+                                           Text="默认关闭，只在网线、USB / Type-C 和蓝牙之间同步。打开后，连着同一个 Wi-Fi 或都能上网时也会同步。" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="共享文件夹" Style="{StaticResource SectionTitleStyle}" Margin="0,14,0,8" />
+                        <Grid Style="{StaticResource SettingRowStyle}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="位置" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Grid.Column="1" Text="{Binding SharedFolderPath}" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding SharedFolderPath}" />
+                            <Button Grid.Column="2" Content="打开文件夹" Style="{StaticResource LinkButtonStyle}" Command="{Binding OpenFolderCommand}" />
+                        </Grid>
+                        <Grid Style="{StaticResource SettingRowStyle}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="排除规则" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Grid.Column="1" Text="Godot 和 Unreal 的缓存目录默认不同步，可以在这里调整。" Style="{StaticResource HintStyle}" VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Content="编辑排除规则…" Style="{StaticResource LinkButtonStyle}" Command="{Binding EditIgnoresCommand}" />
+                        </Grid>
+                        <Grid Style="{StaticResource SettingRowStyle}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="邀请码" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Grid.Column="1" Text="让新的电脑加入这个共享文件夹。" Style="{StaticResource HintStyle}" VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Content="显示邀请码" Style="{StaticResource LinkButtonStyle}" Command="{Binding ShowInviteCommand}" />
+                        </Grid>
+
+                        <TextBlock Text="同步内核管理页面" Style="{StaticResource SectionTitleStyle}" Margin="0,14,0,8" />
+                        <Grid Style="{StaticResource SettingRowStyle}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="地址" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Grid.Column="1" Text="{Binding GuiAddress}" FontFamily="{StaticResource MonoFont}" FontSize="12" VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Content="打开管理页面" Style="{StaticResource LinkButtonStyle}" Command="{Binding OpenGuiCommand}" />
+                        </Grid>
+                        <Grid Style="{StaticResource SettingRowStyle}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <TextBlock Text="登录" Style="{StaticResource FieldLabelStyle}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <TextBlock Text="{Binding GuiUser}" VerticalAlignment="Center" FontFamily="{StaticResource MonoFont}" />
+                                <TextBlock VerticalAlignment="Center" FontFamily="{StaticResource MonoFont}" Margin="14,0,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ShowPassword}" Value="True">
+                                                    <Setter Property="Text" Value="{Binding GuiPassword, Mode=OneWay}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <CheckBox Content="显示密码" Margin="0,0,10,0" IsChecked="{Binding ShowPassword}" />
+                                <Button Content="复制密码" Style="{StaticResource LinkButtonStyle}" Command="{Binding CopyCommand}" CommandParameter="{Binding GuiPassword}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="启动" Style="{StaticResource SectionTitleStyle}" Margin="0,14,0,8" />
+                        <StackPanel>
+                            <CheckBox Content="登录 Windows 后自动启动（在后台运行）" IsChecked="{Binding StartWithWindows}" Margin="0,0,0,8" />
+                            <CheckBox Content="关闭窗口时最小化到托盘，不退出" IsChecked="{Binding CloseToTray}" />
+                        </StackPanel>
+
+                        <TextBlock Text="日志" Style="{StaticResource SectionTitleStyle}" Margin="0,14,0,8" />
+                        <TextBox Text="{Binding LogTail, Mode=OneWay}" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                 Height="170" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="打开日志文件夹" Style="{StaticResource LinkButtonStyle}" Command="{Binding OpenLogFolderCommand}" />
+                            <TextBlock Text="程序版本" Foreground="{StaticResource SecondaryTextBrush}" Margin="24,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding AppVersion}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text=" 同步内核" Foreground="{StaticResource SecondaryTextBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding SyncthingVersion}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- the selected tab page -->
+        <Border Grid.Row="7" Style="{StaticResource CardBorderStyle}" Margin="0,10,0,0">
+            <ContentControl Content="{Binding SelectedContent, ElementName=Tabs}"
+                            ContentTemplate="{Binding SelectedContentTemplate, ElementName=Tabs}"
+                            Focusable="False" />
+        </Border>
+
+        <!-- latest notice -->
+        <Border Grid.Row="8" CornerRadius="8" Padding="12,8" Margin="0,12,0,0" MinHeight="0"
+                Visibility="{Binding Notice, Converter={StaticResource NotNullToVis}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Notice.Kind}" Value="warn">
+                            <Setter Property="Background" Value="#FDF3E1" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Notice.Kind}" Value="error">
+                            <Setter Property="Background" Value="#FBE4E1" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Notice.TimeText}" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12" />
+                <TextBlock Grid.Column="1" Text="{Binding Notice.Message}" TextWrapping="Wrap" TextTrimming="None" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Content="关闭" Style="{StaticResource LinkButtonStyle}" Margin="12,0,0,0" Command="{Binding DismissNoticeCommand}" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

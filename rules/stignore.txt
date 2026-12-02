@@ -1,0 +1,57 @@
+// ============================================================
+//  GameSyncHub 排除规则（不同步的文件）
+//  引擎：Godot + Unreal Engine
+//
+//  重要：Syncthing 的规则是「第一个命中的规则说了算」，
+//  所以带 ! 的反选规则必须写在它要覆盖的排除规则之前。
+//  以 // 开头的行是注释。改完后 Syncthing 会自动重新扫描。
+// ============================================================
+
+// ---------- 通用：系统和临时文件 ----------
+(?d)Thumbs.db
+(?d)desktop.ini
+(?d).DS_Store
+(?d)*.tmp
+(?d)*.swp
+(?d)*.swo
+(?d)*~
+(?d)~$*
+
+// ---------- Godot：导入缓存（每台电脑会自己重新生成） ----------
+(?d).godot
+(?d).import
+
+// ---------- Unreal Engine：工程根目录下的缓存和编译产物 ----------
+(?d)/Intermediate
+(?d)/Saved
+(?d)/DerivedDataCache
+(?d)/Binaries/*
+(?d).vs
+(?d)*.VC.db
+(?d)*.VC.opendb
+(?d)*.suo
+(?d)*.sln
+(?d)*.vcxproj
+(?d)*.vcxproj.user
+(?d)*.opensdf
+(?d)*.sdf
+
+// ---------- Unreal Engine：插件目录下的缓存和编译产物 ----------
+// ThirdParty 里的第三方库是工程需要的，先用 ! 保留，再排除其余内容
+!Plugins/*/Binaries/ThirdParty
+(?d)Plugins/*/Intermediate
+(?d)Plugins/*/Binaries/*
+(?d)Plugins/*/.vs
+
+// ---------- Unreal Engine：工程放在共享文件夹的一层子目录里时 ----------
+// 例如 共享文件夹/GameProject/MyGame.uproject
+// 注意：这会把「一层子目录」下的 Intermediate / Saved / Binaries / DerivedDataCache
+// 都当作 UE 缓存排除。如果你们有同名的素材文件夹，请删掉这一段。
+!/*/Plugins/*/Binaries/ThirdParty
+(?d)/*/Intermediate
+(?d)/*/Saved
+(?d)/*/DerivedDataCache
+(?d)/*/Binaries/*
+(?d)/*/.vs
+(?d)/*/Plugins/*/Intermediate
+(?d)/*/Plugins/*/Binaries/*

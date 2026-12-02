@@ -1,0 +1,19 @@
+<Application x:Class="GameSyncHub.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:GameSyncHub"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
+            <local:NonEmptyToVisibilityConverter x:Key="NonEmptyToVis" />
+            <local:NotNullToVisibilityConverter x:Key="NotNullToVis" />
+            <local:ZeroToVisibilityConverter x:Key="ZeroToVis" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

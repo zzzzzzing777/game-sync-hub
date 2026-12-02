@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>GameSyncHub</RootNamespace>
+    <AssemblyName>GameSyncHub</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!-- The rule template and the elevation script travel next to the exe. -->
+    <GameSyncHubRootDir>$(MSBuildThisFileDirectory)..\..\</GameSyncHubRootDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <!-- Everything under Core is UI-free (no WPF/WinForms types) and is compiled
+       into the self-test as well via linked items. Default globs pick it up. -->
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\rules\stignore.txt" Link="rules\stignore.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\scripts\network-init.ps1" Link="scripts\network-init.ps1" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

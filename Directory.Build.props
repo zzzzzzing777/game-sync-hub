@@ -1,0 +1,25 @@
+<Project>
+  <!-- Shared settings for every project in this repository. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>1.1.0</Version>
+    <Product>GameSyncHub</Product>
+    <Company>GameSyncHub</Company>
+    <Authors>GameSyncHub</Authors>
+    <Copyright>GameSyncHub contributors</Copyright>
+    <!-- 64-bit process on 64-bit Windows (struct sizes for the job-object interop follow the process). -->
+    <Prefer32Bit>false</Prefer32Bit>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Not part of the implicit reference set for .NET Framework SDK-style projects. -->
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+</Project>
